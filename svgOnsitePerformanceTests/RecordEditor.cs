@@ -249,7 +249,7 @@ internal sealed class RecordEditor : Form
                 grid.RowTemplate.Height=26;
                 grid.AllowUserToResizeColumns=true;
                 grid.ScrollBars=ScrollBars.Horizontal;
-                string[] headers=["Parameter","L1","L2","L3","N"];
+                string[] headers=["Parameter","L1","L2","L3","N","TOTAL"];
                 foreach(var header in headers) grid.Columns.Add(header,header);
                 var phaseColors=Ui.PhaseColors;
                 for(int phaseIndex=0;phaseIndex<phaseColors.Length;phaseIndex++){
@@ -267,12 +267,13 @@ internal sealed class RecordEditor : Form
                     if(TestRecord.Units[m]!="" && m!=2)label+=" ("+TestRecord.Units[m]+")";
                     grid.Rows.Add(label);
                     grid[0,m].ToolTipText=m==4?"Line voltage: L1–L2, L2–L3, L3–L1":TestRecord.Parameters[m];
-                    for(int p=0;p<values[m].Length;p++){
+                    for(int p=0;p<5;p++){
                         if(m==3){
                             var cell=new DataGridViewComboBoxCell{FlatStyle=FlatStyle.Flat,DisplayStyleForCurrentCellOnly=true};
-                            cell.Items.Add("");cell.Items.AddRange(TestRecord.Directions);grid.Rows[m].Cells[p+1]=cell;
+                            cell.Items.Add("");cell.Items.AddRange(TestRecord.Directions);
+                            if(p!=3)grid.Rows[m].Cells[p+1]=cell;
                         }
-                        grid[p+1,m].Value=values[m][p];
+                        grid[p+1,m].Value=values[m].ElementAtOrDefault(p)??"";
                     }
                     if(m!=TestRecord.SvgOutputCurrent){grid[4,m].ReadOnly=true;grid[4,m].Style.BackColor=Color.Gainsboro;}
                 }
@@ -292,16 +293,20 @@ internal sealed class RecordEditor : Form
                 board.Controls.Add(panel,column,row);
                 collect.Add(()=>{
                     grid.EndEdit();
-                    for(int m=0;m<count;m++)for(int p=0;p<values[m].Length;p++){
-                        var value=grid[p+1,m].Value?.ToString()?.Trim()??"";
-                        if(m!=3 && value!=""){
-                            if(!TryNumber(value,out var n)||(m==2 && (n<0||n>1))){
-                                tabs.SelectedTab=page;phases.SelectedTab=phase;phase.ScrollControlIntoView(panel);
-                                Invalid(page,grid,p+1,m,m==2?"Enter a power factor between 0 and 1.":"Enter a numeric reading.",$"{phase.Text}  ›  {title}");
+                    for(int m=0;m<count;m++){
+                        var readings=new string[5];
+                        for(int p=0;p<readings.Length;p++){
+                            var value=grid[p+1,m].Value?.ToString()?.Trim()??"";
+                            if(m!=3 && value!=""){
+                                if(!TryNumber(value,out var n)||(m==2 && (n<0||n>1))){
+                                    tabs.SelectedTab=page;phases.SelectedTab=phase;phase.ScrollControlIntoView(panel);
+                                    Invalid(page,grid,p+1,m,m==2?"Enter a power factor between 0 and 1.":"Enter a numeric reading.",$"{phase.Text}  ›  {title}");
+                                }
+                                value=n.ToString(CultureInfo.InvariantCulture);
                             }
-                            value=n.ToString(CultureInfo.InvariantCulture);
+                            readings[p]=value;
                         }
-                        values[m][p]=value;
+                        values[m]=readings;
                     }
                 });
             }

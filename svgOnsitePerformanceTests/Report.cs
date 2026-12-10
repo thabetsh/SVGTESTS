@@ -168,8 +168,8 @@ internal static class Report
         g.DrawString("Test No.   "+r.Number,heading,ink,new RectangleF(0,122,490,48),fit);
         g.DrawString(r.Date?.ToString("yyyy-MM-dd  HH:mm")??"",body,ink,new RectangleF(534,125,222,35));
         g.DrawString("Measurement instrument map",heading,ink,0,197);
-        g.FillRectangle(pale,0,239,756,320);
-        InstrumentMap.DrawReportMap(g,new RectangleF(8,243,740,312));
+        g.FillRectangle(pale,0,239,756,358);
+        InstrumentMap.DrawReportMap(g,new RectangleF(8,243,740,350));
         g.DrawString("Test summary",heading,ink,0,615);
         void Detail(string label,string value,int x,int y)
         {
@@ -205,6 +205,7 @@ internal static class Report
         DrawHeader(g,section,"Test number   "+r.Number);
         using var body=new Font("Segoe UI",10);
         using var bold=new Font("Segoe UI",10,FontStyle.Bold);
+        using var measurementFont=new Font("Segoe UI",8);
         using var ink=new SolidBrush(Ui.Ink);
         using var border=new Pen(Color.FromArgb(192,208,212),0.8f);
         using var center=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter};
@@ -224,7 +225,7 @@ internal static class Report
                 g.FillRectangle(bg,x,y,widths[i],h);
                 g.DrawRectangle(border,x,y,widths[i],h);
                 var cell=new RectangleF(x+3,y+1,widths[i]-6,h-2);
-                var font=header?bold:body;
+                var font=header?bold:phases?measurementFont:body;
                 if(value.Length>0 && g.MeasureString(value,font,(int)cell.Width).Height>cell.Height)
                     notes.Add(fields[0]+"  /  "+value);
                 g.DrawString(value,font,fg,cell,center);
@@ -252,14 +253,15 @@ internal static class Report
             g.Restore(saved);
             g.DrawString(device.DisplayName()+" / "+side,bold,ink,new RectangleF(x+42,y,width-84,44),center);
             y+=44;
-            int[] widths=after?[126,72,72,72,30]:[144,76,76,76];
-            Row(x,widths,after?["Parameter","L1","L2","L3","N"]:["Parameter","L1","L2","L3"],34,true,true);
+            int[] widths=after?[108,56,56,56,37,59]:[124,62,62,62,62];
+            Row(x,widths,after?["Parameter","L1","L2","L3","N","TOTAL"]:["Parameter","L1","L2","L3","TOTAL"],34,true,true);
             for(int m=0;m<(after?7:6);m++){
                 string name=m switch {0=>"P (kW)",1=>"Q (kVAr)",4=>"Line voltage (V)",5=>"Current (A)",6=>"SVG output (A)",_=>TestRecord.Parameters[m]};
                 var fields=new string[widths.Length];
                 fields[0]=name;
-                for(int i=1;i<fields.Length;i++)fields[i]=readings[m].ElementAtOrDefault(i-1)??"";
-                Row(x,widths,fields,38,stripe:m%2==1);
+                for(int i=1;i<fields.Length-1;i++)fields[i]=readings[m].ElementAtOrDefault(i-1)??"";
+                fields[^1]=readings[m].ElementAtOrDefault(4)??"";
+                Row(x,widths,fields,38,phases:true,stripe:m%2==1);
             }
         }
         if(section=="Test details and configuration"){

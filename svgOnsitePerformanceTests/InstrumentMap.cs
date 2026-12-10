@@ -4,7 +4,8 @@ namespace svgOnsitePerformanceTests;
 
 internal sealed class InstrumentMap : Panel
 {
-    private const int DiagramWidth=800, DiagramHeight=320;
+    private const int DiagramWidth=800, DiagramHeight=360;
+    private const int BusY=142, SvgTop=BusY+59, LcdTop=SvgTop+54;
     private readonly Dictionary<Instrument,InstrumentButton> buttons=[];
     private float ScaleFactor => Math.Max(.1f,Math.Min(ClientSize.Width/(float)DiagramWidth,ClientSize.Height/(float)DiagramHeight));
     private PointF Origin => new((ClientSize.Width-DiagramWidth*ScaleFactor)/2,(ClientSize.Height-DiagramHeight*ScaleFactor)/2);
@@ -43,7 +44,7 @@ internal sealed class InstrumentMap : Panel
         DrawConnections(g);
     }
     private static (int x,int y) Position(Instrument instrument) =>
-        instrument switch {Instrument.Fluke=>(151,18),Instrument.Lovato=>(479,18),_=>(315,215)};
+        instrument switch {Instrument.Fluke=>(151,18),Instrument.Lovato=>(479,18),_=>(315,LcdTop)};
 
     internal static void DrawReportMap(Graphics g,RectangleF area)
     {
@@ -69,14 +70,16 @@ internal sealed class InstrumentMap : Panel
         using var pen=new Pen(wire,2.4f){LineJoin=LineJoin.Round};
         using var signal=new Pen(Color.FromArgb(117,150,156),1.3f){DashStyle=DashStyle.Dash};
         using var dot=new SolidBrush(wire);
-        const int bus=142;
+        const int bus=BusY;
         g.DrawLine(pen,87,bus,710,bus);
-        g.DrawLine(pen,400,bus,400,215);
-        foreach(int x in new[]{236,564}){
+        g.DrawLine(pen,400,bus,400,LcdTop);
+        foreach(int x in new[]{236,564})
             g.DrawLine(signal,x,102,x,bus);
-            int edge=x<400?315:485;
-            g.DrawLines(signal,[new Point(x,bus),new Point(x,267),new Point(edge,267)]);
-        }
+        const int lcdPort=LcdTop+52;
+        g.DrawLines(signal,[new Point(236,bus),new Point(236,lcdPort),new Point(317,lcdPort)]);
+        const int branchTap=(bus+SvgTop)/2;
+        g.DrawLines(signal,[new Point(483,lcdPort),new Point(564,lcdPort),new Point(564,branchTap),new Point(400,branchTap)]);
+        g.FillEllipse(dot,397,branchTap-3,6,6);
         foreach(int x in new[]{236,400,564})g.FillEllipse(dot,x-4,bus-4,8,8);
         // Transformer windings and load motor at the ends of the supply line.
         g.DrawEllipse(pen,42,126,33,33);g.DrawEllipse(pen,56,126,33,33);
@@ -89,7 +92,7 @@ internal sealed class InstrumentMap : Panel
         using var center=new StringFormat{Alignment=StringAlignment.Center};
         g.DrawString("Grid",font,brush,65,169,center);
         g.DrawString("Loads",font,brush,729,169,center);
-        var svgBox=new Rectangle(344,161,112,38);
+        var svgBox=new Rectangle(344,SvgTop,112,38);
         g.FillRectangle(Brushes.White,svgBox);
         g.DrawRectangle(pen,svgBox);
         center.LineAlignment=StringAlignment.Center;
